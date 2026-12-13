@@ -1,0 +1,705 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{lmodern}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\usetikzlibrary{arrows.meta,positioning,calc}
+\captionsetup{font=small, labelfont=bf, skip=6pt}
+
+\geometry{margin=2.1cm, top=2.4cm, bottom=2.3cm}
+
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1FAF4B}
+\definecolor{accentdark}{HTML}{148A38}
+\definecolor{accentsoft}{HTML}{EAF8EE}
+\definecolor{line}{HTML}{D6DEE6}
+\definecolor{muted}{HTML}{5B6B7C}
+\definecolor{panel}{HTML}{F8FAFB}
+\definecolor{night}{HTML}{111111}
+\definecolor{emsiRed}{HTML}{C8102E}
+\definecolor{done}{HTML}{148A38}
+\definecolor{progress}{HTML}{C47A00}
+\definecolor{todo}{HTML}{8A94A6}
+
+\hypersetup{colorlinks=true, linkcolor=accentdark, urlcolor=accentdark}
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{24pt}
+\fancyhead[L]{\textcolor{muted}{\small UrbanMap Gen --- État d'avancement}}
+\fancyhead[R]{\textcolor{muted}{\small Fiche 06}}
+\fancyfoot[L]{\textcolor{muted}{\scriptsize EMSI}}
+\fancyfoot[C]{\textcolor{muted}{\thepage}}
+\fancyfoot[R]{\textcolor{muted}{\scriptsize 2026}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{accent}\leaders\hrule height \headrulewidth\hfill}}
+\color{ink}
+
+\titleformat{\section}
+  {\Large\bfseries\color{ink}}{\colorbox{accentsoft}{\textcolor{accentdark}{\bfseries\thesection}}}{0.7em}{}
+  [\vspace{0.25em}{\color{line}\titlerule[1pt]}\vspace{0.55em}]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{accentdark}}{\thesubsection.}{0.5em}{}
+
+\tcbset{
+  boxrule=0.6pt,
+  arc=3pt,
+  left=12pt,
+  right=12pt,
+  top=10pt,
+  bottom=10pt,
+  colframe=line,
+  fonttitle=\bfseries
+}
+
+\newcommand{\statutFait}{\textcolor{done}{\textbf{Fait}}}
+\newcommand{\statutPartiel}{\textcolor{progress}{\textbf{Partiel}}}
+\newcommand{\statutAFaire}{\textcolor{todo}{\textbf{À faire}}}
+
+\begin{document}
+
+%-------------------- PAGE DE GARDE --------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[night] (current page.north west) rectangle ([xshift=7.2cm]current page.south west);
+  \fill[accent] ([xshift=7.2cm]current page.north west) rectangle ([xshift=7.45cm]current page.south west);
+  \fill[emsiRed] ([xshift=7.45cm]current page.north west) rectangle ([xshift=7.55cm]current page.south west);
+  \fill[panel] ([xshift=7.55cm]current page.north west) rectangle (current page.south east);
+
+  \node[anchor=north west] at ([xshift=0.7cm,yshift=-1.3cm]current page.north west)
+    {\includegraphics[width=5.7cm]{../figures/emsi.png}};
+
+  \node[anchor=north west, text=white, align=left, text width=5.7cm]
+    at ([xshift=0.85cm,yshift=-5.1cm]current page.north west) {
+      {\large\bfseries École Marocaine des\\ Sciences de l'Ingénieur}\\[0.7em]
+      {\color{accent}\rule{2.2cm}{2.2pt}}\\[0.85em]
+      {\normalsize Fiche 06}\\[0.25em]
+      {\normalsize Pix2Pix --- U-Net + PatchGAN}
+    };
+
+  \node[anchor=south west, text=white!80, font=\small]
+    at ([xshift=0.85cm,yshift=1.3cm]current page.south west) {Année universitaire 2026};
+
+  \node[anchor=north west, align=left, text width=9.3cm]
+    at ([xshift=8.1cm,yshift=-2.6cm]current page.north west) {
+      {\color{muted}\Large\bfseries Rapport d'avancement}\\[0.9em]
+      {\fontsize{30}{34}\selectfont\bfseries\color{ink} UrbanMap Gen}\\[0.65em]
+      {\LARGE\color{accentdark} Traduction d'images aériennes\\ en cartes routières}\\[0.95em]
+      {\color{accent}\rule{3.8cm}{2.8pt}}\\[1.15em]
+      {\LARGE\bfseries\color{ink} Document de suivi}\\[0.4em]
+      {\Large\color{muted} État d'avancement du projet}\\[1.35em]
+      {\LARGE\bfseries\color{accentdark} Groupe}\\[0.65em]
+      {\Large
+        Mehdi El Khou\\[0.35em]
+        Younes Mach\\[0.35em]
+        Marwa Harbal\\[0.35em]
+        Abdessamad Ait El Assri
+      }
+    };
+
+  \node[anchor=south east, align=right]
+    at ([xshift=-0.9cm,yshift=1.3cm]current page.south east) {
+      {\large\bfseries Date du document}\\[0.35em]
+      {\normalsize 13 décembre 2026}
+    };
+
+\end{tikzpicture}
+\end{titlepage}
+
+\setcounter{page}{1}
+\setstretch{1.12}
+
+%-------------------- INTRO --------------------
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Ce document présente l'\textbf{état d'avancement} du projet \textbf{UrbanMap Gen}
+(Fiche 06). Il décrit de façon détaillée le travail déjà accompli, les livrables
+produits, l'organisation du groupe, ainsi que les étapes restantes.
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent, boxrule=0.9pt]
+\textbf{Rappel du sujet.}
+Transformer une image aérienne en carte routière stylisée avec \textbf{Pix2Pix}
+(U-Net + PatchGAN), puis vérifier que le réseau routier extrait est cohérent :
+sans ruptures ni routes inventées.
+\end{tcolorbox}
+
+\section{Objectif du projet}
+
+L'objectif n'est pas seulement de générer une belle image. Il s'agit d'obtenir une
+carte permettant d'extraire un \textbf{réseau routier utilisable} :
+\begin{itemize}[leftmargin=1.2em, itemsep=0.35em]
+  \item continuité des routes (peu de ruptures) ;
+  \item fidélité (peu de routes inventées) ;
+  \item évaluation quantitative (IoU, F1, connectivité, fausses routes).
+\end{itemize}
+
+Les approches à comparer sont :
+\begin{itemize}[leftmargin=1.2em, itemsep=0.3em]
+  \item \textbf{Baseline} : extraction classique directement sur l'aérien ;
+  \item \textbf{(A)} : Pix2Pix standard ;
+  \item \textbf{(B)} : (A) + perte de contours ;
+  \item \textbf{(C)} : (B) + régularisation de continuité routière.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{../figures/fig_pipeline_full.png}
+\caption{Pipeline global du projet : image aérienne $\rightarrow$ Pix2Pix $\rightarrow$
+carte routière $\rightarrow$ masque de routes.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Organisation du groupe}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Membre} & \textbf{Rôle principal} & \textbf{Périmètre} \\
+\midrule
+Mehdi El Khou & Données, masques \& modèles & Setup, HSV, baseline, Pix2Pix~A \\
+Younes Mach & Modèles & Entraînement B / C \\
+Marwa Harbal & Évaluation & Métriques, figures, analyse d'échecs \\
+Abdessamad Ait El Assri & Documentation & Livrables, rédaction, suivi \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Tableau de bord de l'avancement}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}clc@{}}
+\toprule
+\textbf{Phase} & \textbf{Contenu} & \textbf{Statut} \\
+\midrule
+0 & Setup Colab + Drive + dataset Maps & \statutFait \\
+1 & Préparation des données (256 px, partition) & \statutFait \\
+2 & Masques routiers HSV + validation manuelle & \statutFait \\
+3 & Baseline classique & \statutFait \\
+4 & Modèle (A) Pix2Pix standard (100+100 epochs) & \statutFait \\
+5 & Modèle (B) + perte de contours (100+100) & \statutFait \\
+6 & Modèle (C) + continuité routière (100+100) & \statutFait \\
+7 & Évaluation comparative A~/~B~/~C & \statutFait \\
+8 & Livrables finaux \& conclusion critique & \statutPartiel \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.6em}
+\begin{tcolorbox}[colback=panel, colframe=accent, boxrule=0.8pt]
+\textbf{Avancement global estimé :} environ \textbf{95\,\%} du projet.\\
+Évaluation comparative \textbf{A~/~B~/~C} terminée (val + test, même HSV).\\
+Sur le \textbf{test}, classement : \textbf{B $>$ C $>$ A}.\\
+Prochaine étape : figures d'échec commentées + finalisation des livrables.
+\end{tcolorbox}
+
+\section{Travail réalisé en détail}
+
+\subsection{Compréhension et cadrage du sujet}
+Avant tout développement, le groupe a clarifié :
+\begin{itemize}[leftmargin=1.2em, itemsep=0.35em]
+  \item le problème (aérien $\rightarrow$ carte routière) ;
+  \item la contrainte d'utilité (réseau cohérent, pas seulement le rendu) ;
+  \item l'architecture imposée (Pix2Pix) ;
+  \item le protocole de données (Maps, val officiel = test) ;
+  \item les métriques et livrables attendus.
+\end{itemize}
+
+\subsection{Phase 0 --- Setup Colab et Google Drive}
+Un notebook Colab a été créé :
+\texttt{UrbanMap\_Gen\_Setup\_Drive.ipynb}.
+
+Travail effectué :
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.35em]
+  \item montage de Google Drive ;
+  \item clonage du dépôt officiel
+        \url{https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix} ;
+  \item téléchargement du dataset \textbf{Maps} via le script officiel ;
+  \item sauvegarde sur Drive pour réutilisation sans retéléchargement ;
+  \item vérification de la présence des dossiers \texttt{train/} et \texttt{val/}.
+\end{enumerate}
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Emplacement Drive.}\quad
+\texttt{MyDrive/urbanmap\_gen/maps}\\
+Effectifs officiels : \textbf{1096} images (train), \textbf{1098} images (val).
+\end{tcolorbox}
+
+\subsection{Phase 1 --- Préparation des données}
+La Phase 1 a été ajoutée dans le \textbf{même notebook}. Elle couvre toutes les
+vérifications demandées par la fiche.
+
+\subsubsection*{Contrôle du sens de traduction}
+Les images Maps sont des paires côte à côte. Une heuristique (variance / texture)
+a été mise en place pour décider automatiquement quel côté est l'aérien et lequel
+est la carte. Le sens d'apprentissage imposé est :
+\begin{center}
+\textbf{aérien $\rightarrow$ carte}
+\end{center}
+
+\subsubsection*{Alignement}
+Des visualisations (gauche / droite / overlay) permettent de contrôler que chaque
+paire correspond bien à la même zone géographique.
+
+\subsubsection*{Doublons}
+Un scan par hash MD5 a été prévu pour détecter :
+\begin{itemize}[leftmargin=1.2em, itemsep=0.25em]
+  \item les doublons exacts dans le corpus ;
+  \item un éventuel chevauchement train $\cap$ val officiel.
+\end{itemize}
+
+\subsubsection*{Passage à 256 px}
+Choix retenu et justifié : \textbf{resize global} $600\rightarrow 256$
+(simple, une scène = une image, comparable au Pix2Pix standard).
+Les paires sont réécrites au format Pix2Pix :
+\begin{center}
+\texttt{[A = aérien | B = carte]}, taille $512\times 256$.
+\end{center}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{../figures/fig_pair_AB.png}
+\caption{Exemple de paire préparée : à gauche l'entrée (aérien), à droite la cible (carte).}
+\label{fig:pairAB}
+\end{figure}
+
+\subsubsection*{Partition conforme à la fiche}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Split projet} & \textbf{Origine} & \textbf{Effectif approx.} \\
+\midrule
+\texttt{train} & 90\,\% du train officiel & $\approx 986$ \\
+\texttt{val}   & 10\,\% du train officiel & $\approx 110$ \\
+\texttt{test}  & val officiel             & $1098$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Un fichier \texttt{manifest.json} mémorise la configuration
+(seed, ratio, sens aérien/carte, listes de fichiers).
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Emplacement Drive.}\quad
+\texttt{MyDrive/urbanmap\_gen/maps\_prepared\_256/\{train,val,test\}}
+\end{tcolorbox}
+
+\subsection{Phase 2 --- Masques routiers HSV}
+La Phase 2 transforme chaque carte cible (côté B) en masque binaire
+route~/~non-route. C'est l'\textbf{étape clé d'évaluation} : sans HSV,
+on ne peut pas calculer IoU/F1 de façon homogène.
+
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.3em]
+  \item chargement de \texttt{maps\_prepared\_256} depuis Drive ;
+  \item seuillage HSV calibré pour les routes blanches Maps :
+        \texttt{HSV\_LOW=(0,0,245)}, \texttt{HSV\_HIGH=(180,40,255)} ;
+  \item nettoyage morphologique léger (open/close) ;
+  \item export des masques pour \texttt{train/val/test} ;
+  \item validation manuelle sur \textbf{30 tuiles} + calcul de précision ;
+  \item sauvegarde du protocole (\texttt{hsv\_protocol.json},
+        \texttt{manual\_validation.json}) sur Drive.
+\end{enumerate}
+
+\textbf{Résultat / apport.}
+Le protocole HSV fixe une vérité terrain stable.
+Toutes les métriques A/B/C ci-dessous utilisentent \textbf{exactement}
+le même seuillage, ce qui rend la comparaison fiable.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{../figures/fig_hsv_explain.png}
+\caption{Explication visuelle des masques HSV : carte cible, masque route (blanc),
+et overlay pour vérifier l'extraction.}
+\label{fig:hsv}
+\end{figure}
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Emplacement Drive.}\quad
+\texttt{MyDrive/urbanmap\_gen/masks\_hsv/}\\
+\textbf{Rôle des résultats HSV.}\quad
+Ces masques sont la \textbf{vérité terrain} unique pour évaluer Baseline, A, B et C
+(même protocole $\Rightarrow$ comparaison équitable).\\
+\textbf{Statut.}\quad \statutFait.
+\end{tcolorbox}
+
+\subsection{Phase 3 --- Baseline classique}
+Baseline sans Pix2Pix : extraction de routes \textbf{directement sur l'image aérienne}.
+
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.3em]
+  \item niveaux de gris + CLAHE ;
+  \item seuillage adaptatif ;
+  \item morphologie et filtrage des petites composantes ;
+  \item comparaison aux masques HSV (IoU, F1) sur val et test ;
+  \item sauvegarde des masques prédits et de \texttt{metrics.json}.
+\end{enumerate}
+
+\textbf{Interprétation.}
+La baseline sert de \textbf{plancher} : elle montre ce qu'on obtient sans
+apprentissage génératif. Pix2Pix (A/B/C) doit ensuite démontrer un gain
+sur IoU/F1 et sur le rendu cartographique.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline_aerial.png}
+  \caption*{Aérien}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig_baseline.png}
+  \caption*{Principe baseline}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline_mask.png}
+  \caption*{Masque (référence HSV)}
+\end{subfigure}
+\caption{Baseline : on part de l'aérien (sans Pix2Pix) et on compare au masque HSV.}
+\label{fig:baseline}
+\end{figure}
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Emplacement Drive.}\quad
+\texttt{MyDrive/urbanmap\_gen/baseline\_classical/}\\
+\textbf{Statut.}\quad \statutFait.
+\end{tcolorbox}
+
+\subsection{Phase 4 --- Modèle (A) Pix2Pix standard}
+Le modèle de référence (A) est branché sur le dépôt officiel Pix2Pix.
+
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.3em]
+  \item branchement de \texttt{maps\_prepared\_256} comme \texttt{dataroot} ;
+  \item entraînement Pix2Pix (U-Net + PatchGAN), sens \textbf{AtoB}
+        (aérien $\rightarrow$ carte) ;
+  \item budget final : \textbf{100 epochs + 100 decay}, lr~$0.0002$, batch~$4$ ;
+  \item génération sur val et test ;
+  \item extraction des routes des cartes générées avec le \textbf{même protocole HSV} ;
+  \item calcul Accuracy / IoU / F1 vs masques de référence ;
+  \item sauvegarde checkpoints + métriques sur Drive
+        (\texttt{runs/maps\_A\_pix2pix/}).
+\end{enumerate}
+
+\textbf{Résultats obtenus (A) :}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Split} & \textbf{Accuracy} & \textbf{IoU} & \textbf{F1} \\
+\midrule
+val ($n=109$) & $91.86\,\%$ & $0.2943$ & $0.4222$ \\
+\textbf{test} ($n=1098$) & $\mathbf{90.38\,\%}$ & $\mathbf{0.4132}$ & $\mathbf{0.5680}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Lecture.}
+L'Accuracy est élevée car le fond (non-route) domine.
+L'IoU test $0.41$ montre que le réseau trouve une bonne partie des routes,
+mais pas parfaitement : A est une \textbf{référence solide}, pas encore optimale
+sur les bords.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.23\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline_aerial.png}
+  \caption*{Entrée}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.23\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline_pix2pix.png}
+  \caption*{Pix2Pix (A)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.23\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline_map.png}
+  \caption*{Carte générée}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.23\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline_mask.png}
+  \caption*{Routes HSV}
+\end{subfigure}
+\caption{Modèle (A) : traduction aérien $\rightarrow$ carte, puis extraction des routes
+avec le même protocole HSV pour l'évaluation.}
+\label{fig:pix2pixA}
+\end{figure}
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Config.}\quad 100+100 epochs, lr~$0.0002$, batch~$4$.\\
+\textbf{Drive.}\quad \texttt{runs/maps\_A\_pix2pix/}\\
+\textbf{Statut.}\quad \statutFait --- A entraîné, évalué et sauvegardé.
+\end{tcolorbox}
+
+\subsection{Phase 5 --- Modèle (B) Pix2Pix + perte de contours}
+Le modèle (B) reprend Pix2Pix et ajoute une perte de contours $L_{\mathrm{edge}}$
+(Sobel) pour mieux coller aux bords des routes.
+
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.3em]
+  \item installation d'un modèle custom \texttt{pix2pix\_edge} dans le dépôt ;
+  \item perte totale : GAN + $\lambda_{L1}\cdot L1$ + $\lambda_{\mathrm{edge}}\cdot L_{\mathrm{edge}}$
+        avec \texttt{lambda\_edge = 15} ;
+  \item même budget : \textbf{100+100} epochs ;
+  \item entraînement, génération val/test ;
+  \item extraction HSV + IoU/F1, puis comparaison avec (A) ;
+  \item sauvegarde Drive : \texttt{runs/maps\_B\_edge/}.
+\end{enumerate}
+
+\textbf{Résultats obtenus (B) --- test :}
+\begin{center}
+Accuracy $\mathbf{91.38\,\%}$ \quad IoU $\mathbf{0.4329}$ \quad F1 $\mathbf{0.5858}$
+\end{center}
+
+\textbf{Lecture.}
+B améliore A sur les trois métriques test.
+La perte de contours aide le générateur à produire des routes plus nettes :
+c'est le \textbf{meilleur modèle quantitatif} du projet à ce stade.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{../figures/fig_edge.png}
+\caption{Modèle (B) : Pix2Pix + perte de contours pour des bords de routes plus nets.}
+\label{fig:edgeB}
+\end{figure}
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Config.}\quad 100+100 epochs, \texttt{lambda\_edge=15}.\\
+\textbf{Drive.}\quad \texttt{runs/maps\_B\_edge/}\\
+\textbf{Statut.}\quad \statutFait --- B entraîné, évalué et sauvegardé.
+\end{tcolorbox}
+
+\subsection{Phase 6 --- Modèle (C) Pix2Pix + continuité}
+Le modèle (C) reprend (B) et ajoute une perte de continuité $L_{\mathrm{cont}}$
+(fermeture morphologique soft) pour limiter les ruptures de routes.
+
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.3em]
+  \item installation du modèle custom \texttt{pix2pix\_cont} ;
+  \item perte totale :
+        GAN + $\lambda_{L1}\cdot L1$ + $\lambda_{\mathrm{edge}}\cdot L_{\mathrm{edge}}$
+        + $\lambda_{\mathrm{cont}}\cdot L_{\mathrm{cont}}$
+        (\texttt{lambda\_edge=15}, \texttt{lambda\_cont=8}) ;
+  \item budget : \textbf{100+100} epochs ;
+  \item test / visuel / éval HSV + comparaison A~/~B~/~C ;
+  \item sauvegarde Drive : \texttt{runs/maps\_C\_cont/}.
+\end{enumerate}
+
+\textbf{Résultats obtenus (C) :}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Split} & \textbf{Accuracy} & \textbf{IoU} & \textbf{F1} \\
+\midrule
+val ($n=109$) & $92.36\,\%$ & $0.3144$ & $0.4441$ \\
+\textbf{test} ($n=1098$) & $\mathbf{90.68\,\%}$ & $\mathbf{0.4267}$ & $\mathbf{0.5802}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Lecture.}
+C reste \textbf{proche de B} (légèrement en dessous sur le test).
+La contrainte de continuité n'améliore pas toujours les scores pixel~à~pixel,
+mais vise surtout un réseau plus connecté visuellement
+(avec un risque possible de routes inventées).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{../figures/fig_continuity.png}
+\caption{Modèle (C) : continuité routière pour réduire les ruptures
+(avec vigilance sur les routes inventées).}
+\label{fig:C}
+\end{figure}
+
+\begin{tcolorbox}[colback=accentsoft, colframe=accent]
+\textbf{Config.}\quad 100+100 epochs, \texttt{lambda\_cont=8}.\\
+\textbf{Drive.}\quad \texttt{runs/maps\_C\_cont/}\\
+\textbf{Statut.}\quad \statutFait --- C entraîné, évalué et sauvegardé.
+\end{tcolorbox}
+
+\section{Évaluation comparative A / B / C}
+
+\subsection{Protocole (identique pour les trois)}
+\begin{enumerate}[leftmargin=1.2em, itemsep=0.2em]
+  \item génération des cartes sur \textbf{val} et \textbf{test} ;
+  \item extraction des routes avec le \textbf{même HSV}
+        (\texttt{HSV\_LOW=(0,0,245)}, \texttt{HSV\_HIGH=(180,40,255)}) ;
+  \item post-traitement morphologique léger (\texttt{refine\_road\_mask}) ;
+  \item comparaison aux masques de référence $\rightarrow$ Accuracy, IoU, F1.
+\end{enumerate}
+
+\subsection{Résultats validation ($n=109$)}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Modèle} & \textbf{Accuracy} & \textbf{IoU} & \textbf{F1} \\
+\midrule
+(A) Pix2Pix & $91.86\,\%$ & $0.2943$ & $0.4222$ \\
+(C) + continuité & $92.36\,\%$ & $0.3144$ & $0.4441$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textit{Note.} Les scores val de B n'ont pas été rappelés dans le log final de comparaison ;
+le classement principal se fait sur le \textbf{test} (plus grand, $n=1098$).
+
+\subsection{Résultats test ($n=1098$) --- tableau principal}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Modèle} & \textbf{Accuracy} & \textbf{IoU} & \textbf{F1} \\
+\midrule
+(A) Pix2Pix standard & $90.38\,\%$ & $0.4132$ & $0.5680$ \\
+\textbf{(B) + contours} & $\mathbf{91.38\,\%}$ & $\mathbf{0.4329}$ & $\mathbf{0.5858}$ \\
+(C) + continuité & $90.68\,\%$ & $0.4267$ & $0.5802$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{../figures/fig_eval_ABC_test.png}
+\caption{Comparaison visuelle des scores test A / B / C.
+La ligne orange rappelle l'objectif Accuracy~$97\,\%$ (non atteint, mais non bloquant).}
+\label{fig:evalABC}
+\end{figure}
+
+\subsection{Gains relatifs (par rapport à A, sur test)}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Modèle} & $\Delta$Accuracy & $\Delta$IoU & $\Delta$F1 \\
+\midrule
+B vs A & $+1.00$~pt & $+0.0197$ & $+0.0178$ \\
+C vs A & $+0.30$~pt & $+0.0135$ & $+0.0122$ \\
+C vs B & $-0.70$~pt & $-0.0062$ & $-0.0056$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Interprétation}
+\begin{itemize}[leftmargin=1.2em, itemsep=0.25em]
+  \item \textbf{Classement test :} B $\succ$ C $\succ$ A.
+  \item \textbf{B} apporte le meilleur gain grâce à $L_{\mathrm{edge}}$
+        (bords de routes plus nets).
+  \item \textbf{C} reste proche de B : la continuité aide le rendu topologique
+        mais n'améliore pas forcément les scores pixel~à~pixel.
+  \item \textbf{Accuracy $\approx 90$--$91\,\%$} : normale (fond dominant) ;
+        l'IoU reste l'indicateur principal ($\approx 0.41$--$0.43$).
+  \item L'objectif $97\,\%$ Accuracy n'est \textbf{pas atteint} ;
+        ce n'est pas un échec du projet : le gain B/C et le protocole
+        comparatif sont démontrés.
+\end{itemize}
+
+\begin{tcolorbox}[colback=panel, colframe=accent]
+\textbf{Verdict Phase~7.}
+Évaluation comparative \textbf{A~/~B~/~C} \statutFait.
+Modèle retenu quantitativement : \textbf{(B) Pix2Pix + contours}.
+\end{tcolorbox}
+
+\section{Livrables déjà disponibles}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{6.2cm}p{7.3cm}@{}}
+\toprule
+\textbf{Livrable} & \textbf{Emplacement / remarque} \\
+\midrule
+Notebook Phases 0--6 & \texttt{UrbanMap\_Gen\_Setup\_Drive.ipynb} \\
+Budget A~/~B~/~C & \textbf{100+100 epochs} chacun \\
+Dataset Maps brut & Drive : \texttt{urbanmap\_gen/maps} \\
+Dataset préparé 256 px & Drive : \texttt{maps\_prepared\_256} \\
+Masques HSV & \texttt{masks\_hsv/} \\
+Baseline & \texttt{baseline\_classical/} \\
+Checkpoints A & Drive : \texttt{runs/maps\_A\_pix2pix/} \\
+Checkpoints B & Drive : \texttt{runs/maps\_B\_edge/} \\
+Checkpoints C & Drive : \texttt{runs/maps\_C\_cont/} \\
+Metrics A/B/C & \texttt{runs/*/metrics.json} \\
+Figures pipeline & dossier \texttt{figures/} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Ce qui n'est pas encore fait}
+
+\begin{itemize}[leftmargin=1.2em, itemsep=0.3em]
+  \item (optionnel) ajouter la \textbf{Baseline} au tableau final ;
+  \item sélectionner 4--6 \textbf{figures d'échec} commentées ;
+  \item finaliser Guide / Présentation / pack d'envoi.
+\end{itemize}
+
+\section{Difficultés rencontrées et solutions}
+
+\begin{itemize}[leftmargin=1.2em, itemsep=0.45em]
+  \item \textbf{Persistance Colab.}
+        Les fichiers locaux Colab disparaissent au redémarrage.
+        Solution : stockage systématique sur Google Drive et mode
+        ``réutilisation'' dans le notebook.
+  \item \textbf{Quota GPU Colab.}
+        Accès GPU temporairement bloqué (limites d'utilisation).
+        Solution : attendre le reset, autre compte, ou entraîner en local
+        (RTX disponible) ; le notebook reste prêt.
+  \item \textbf{Arguments Pix2Pix obsolètes.}
+        \texttt{--gpu\_ids}~/~\texttt{--display\_id} incompatibles avec la
+        version actuelle du dépôt --- entraînement silencieux cassé.
+        Solution : commandes mises à jour + entraînement live (subprocess).
+  \item \textbf{Sessions Colab trop nombreuses.}
+        Solution : \emph{Exécution $\rightarrow$ Gérer les sessions}
+        puis terminer les runtimes inutiles.
+  \item \textbf{Confusion entre dossiers Drive.}
+        \texttt{maps/train} (1096) vs \texttt{maps\_prepared\_256/train}
+        ($\approx 987$).
+  \item \textbf{Masque illustratif trop blanc.}
+        Correction par seuillage HSV plus strict sur le blanc des routes.
+\end{itemize}
+
+\section{Plan immédiat}
+
+\begin{enumerate}[leftmargin=1.3em, itemsep=0.45em]
+  \item Produire les figures succès~/~échecs (Marwa) et les intégrer.
+  \item Mettre à jour Présentation + pack d'envoi au professeur.
+\end{enumerate}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+Les phases \textbf{0 à 7} sont réalisées :
+données, HSV, baseline, modèles A/B/C (100+100 epochs),
+et \textbf{évaluation comparative} sur test ($n=1098$).
+Classement : \textbf{B $\succ$ C $\succ$ A}.
+Il reste la finalisation documentaire (figures d'échec, oral, envoi).
+
+\vspace{1em}
+\begin{center}
+\begin{tcolorbox}[colback=accentdark, colframe=accentdark, width=0.92\textwidth]
+\centering\color{white}
+\large\bfseries Évaluation A/B/C terminée --- meilleur modèle : B\\
+(test : Acc $91.4\,\%$, IoU $0.433$, F1 $0.586$).
+\end{tcolorbox}
+\end{center}
+
+\end{document}

@@ -1,0 +1,29 @@
+# Datasets & heavy training artifacts (not for GitHub)
+maps_prepared_256/
+pytorch-CycleGAN-and-pix2pix/
+runs_local/
+runs/
+checkpoints/
+results/
+*.pth
+*.pt
+
+# Python / OS
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Local helper / cache dumps
+figures/_drive_epochs/
+figures/_nb_outs/
+_*.py
+
+# LaTeX build junk
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

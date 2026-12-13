@@ -1,0 +1,669 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{tcolorbox}
+\usepackage{lmodern}
+\usepackage{array}
+
+\geometry{margin=2.1cm}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{done}{HTML}{148A38}
+\definecolor{todo}{HTML}{8A94A6}
+\definecolor{accent}{HTML}{1FAF4B}
+\definecolor{accentsoft}{HTML}{EAF8EE}
+\definecolor{ink}{HTML}{1A1A1A}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  breaklines=true,
+  columns=fullflexible
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{UrbanMap Gen --- Guide de réalisation}
+\fancyhead[R]{Fiche 06}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\color{ink}
+
+\newcommand{\statutFait}{\textcolor{done}{\textbf{Fait}}}
+\newcommand{\statutPartiel}{\textcolor{todo}{\textbf{Partiel}}}
+\newcommand{\statutAFaire}{\textcolor{todo}{\textbf{À faire}}}
+
+\begin{document}
+
+%-------------------- Page de garde --------------------
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+
+  {\Large Fiche 06\par}
+  \vspace{1.0cm}
+
+  {\Huge\bfseries UrbanMap Gen\par}
+  \vspace{0.55cm}
+
+  {\Large Guide de réalisation\par}
+  \vspace{0.7cm}
+
+  {\large Traduction d'images aériennes en cartes routières\par}
+  \vspace{1.2cm}
+
+  \rule{0.6\textwidth}{0.6pt}\\[1.0cm]
+
+  {\large Projet Pix2Pix --- U-Net + PatchGAN\par}
+  \vspace{0.35cm}
+  {\large Résolution : $256\times 256$~px\par}
+  \vspace{0.8cm}
+
+  {\normalsize Groupe : Mehdi El Khou, Younes Mach, Marwa Harbal, Abdessamad Ait El Assri\par}
+
+  \vfill
+
+  {\large \textbf{31 octobre 2026}\par}
+  \vspace{0.6cm}
+  {\small Mise à jour du contenu : 1\textsuperscript{er} décembre 2026\par}
+  \vspace{1.2cm}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+\begin{tcolorbox}[colback=accentsoft,colframe=accent,title=Objectif du projet]
+Transformer une \textbf{image aérienne} en \textbf{carte routière stylisée} avec Pix2Pix,
+puis vérifier que le réseau routier extrait est \textbf{cohérent}
+(sans ruptures ni routes inventées).
+\end{tcolorbox}
+
+\vspace{0.4em}
+\begin{tcolorbox}[colback=blue!3,colframe=blue!40!black,title=Comment lire ce guide]
+\begin{itemize}[leftmargin=1.1em,itemsep=0.2em]
+  \item \textbf{Partie A} : ce qu'il faut faire (plan complet 0$\rightarrow$8).
+  \item \textbf{Partie B} : ce qui est \textbf{déjà fait}, expliqué en détail.
+  \item \textbf{Partie C} : checklist, Drive, prochaine étape.
+\end{itemize}
+\end{tcolorbox}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Rappel du sujet}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Résolution de travail :} $256\times 256$~px.
+  \item \textbf{Architecture imposée :} Pix2Pix (U-Net + PatchGAN), supervision appariée.
+  \item \textbf{Entrée / sortie :} image aérienne $\rightarrow$ carte routière stylisée.
+  \item \textbf{Données :} jeu \texttt{Maps} du dépôt Pix2Pix.
+  \item \textbf{Ressource :}
+    \url{https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix}
+  \item \textbf{Contrainte :} ne pas redistribuer les images sources.
+\end{itemize}
+
+\subsection{Variantes à comparer}
+\begin{enumerate}[label=(\Alph*)]
+  \item Pix2Pix standard (référence).
+  \item (A) + perte de contours $L_{\mathrm{edge}}$.
+  \item (B) + régularisation différentiable de continuité routière
+        (proba de route différentiable + piste clDice / squelette souple).
+\end{enumerate}
+\noindent Ajouter aussi une \textbf{baseline classique} :
+extraction de routes par traitement d'image directement sur l'aérien.
+
+\subsection{Métriques}
+IoU, F1 route, nombre de composantes connexes du squelette, taux de ruptures,
+précision/rappel de connexion entre paires de points, longueur de fausses routes
+(par image et en moyenne). Seuils fixés sur la validation.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part*{Partie A --- Ce qu'il faut faire}
+\addcontentsline{toc}{part}{Partie A --- Ce qu'il faut faire}
+
+\section{Vue d'ensemble des étapes}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}clc@{}}
+\toprule
+\textbf{Étape} & \textbf{Contenu} & \textbf{Statut} \\
+\midrule
+0 & Setup Colab + Drive + dataset Maps & \statutFait \\
+1 & Préparation des données (256~px, partition) & \statutFait \\
+2 & Masques routiers HSV + validation manuelle & \statutFait \\
+3 & Baseline classique & \statutFait \\
+4 & Modèle (A) --- Pix2Pix standard & \statutFait \\
+5 & Modèle (B) --- + perte de contours & \statutFait \\
+6 & Modèle (C) --- + continuité routière & \statutFait \\
+7 & Évaluation complète et tableau comparatif & \statutFait \\
+8 & Livrables, exemples d'échec, conclusion & \statutPartiel \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tcolorbox}[colback=accentsoft,colframe=accent]
+\textbf{Résultats test (100+100 epochs).}
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Modèle} & \textbf{Accuracy} & \textbf{IoU} & \textbf{F1} \\
+\midrule
+A & $90.38\,\%$ & $0.4132$ & $0.5680$ \\
+\textbf{B} & $\mathbf{91.38\,\%}$ & $\mathbf{0.4329}$ & $\mathbf{0.5858}$ \\
+C & $90.68\,\%$ & $0.4267$ & $0.5802$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Classement : \textbf{B $\succ$ C $\succ$ A}.
+\end{tcolorbox}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 0 --- Setup (Colab + Drive)}
+
+\subsection{But}
+Mettre en place l'environnement et récupérer les données \textbf{une seule fois}.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Ouvrir Google Colab et activer un GPU si possible.
+  \item Monter Google Drive.
+  \item Cloner le dépôt Pix2Pix.
+  \item Télécharger le dataset \texttt{maps} via le script officiel :
+\begin{lstlisting}
+bash ./datasets/download_pix2pix_dataset.sh maps
+\end{lstlisting}
+  \item Copier le dataset vers Drive :
+  \texttt{MyDrive/urbanmap\_gen/maps}
+  \item Aux sessions suivantes : \textbf{réutiliser} Drive (ne pas retélécharger).
+\end{enumerate}
+
+\subsection{Effectifs officiels Maps}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Split officiel & Nombre d'images \\
+\midrule
+\texttt{train} & 1096 \\
+\texttt{val}   & 1098 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Résultat attendu}
+Dossier Drive \texttt{urbanmap\_gen/maps} contenant \texttt{train/} et \texttt{val/}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 1 --- Préparation des données}
+
+\subsection{But}
+Rendre le dataset conforme à la fiche, propre et prêt pour l'entraînement.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item \textbf{Vérifier le sens de traduction} :
+        entrée = aérien, sortie = carte (pas l'inverse).
+  \item \textbf{Vérifier l'alignement} des paires (superposition visuelle / overlay).
+  \item \textbf{Détecter les doublons} (hash) et vérifier l'absence de fuite
+        train~$\cap$~val.
+  \item \textbf{Passer à 256~px} :
+        \begin{itemize}
+          \item option retenue : \textbf{resize} $600\rightarrow 256$
+                (simple, comparable au Pix2Pix standard) ;
+          \item alternative : \textbf{crops} $256\times 256$ (plus de détail local),
+                à justifier si choisie.
+        \end{itemize}
+  \item \textbf{Partition imposée par la fiche} :
+        \begin{itemize}
+          \item \texttt{val} officiel $\rightarrow$ \textbf{test} ;
+          \item validation extraite depuis le \texttt{train} officiel (10\,\%) ;
+          \item reste du train officiel $\rightarrow$ \textbf{train}.
+        \end{itemize}
+  \item Sauvegarder sur Drive :
+        \texttt{MyDrive/urbanmap\_gen/maps\_prepared\_256/\{train,val,test\}}.
+\end{enumerate}
+
+\subsection{Partition cible (split 10\,\%)}
+\begin{center}
+\begin{tabular}{lcl}
+\toprule
+Split projet & Origine & Effectif approx. \\
+\midrule
+\texttt{train} & 90\,\% du train officiel & $\approx 986$ \\
+\texttt{val}   & 10\,\% du train officiel & $\approx 110$ \\
+\texttt{test}  & val officiel             & $1098$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Résultat attendu}
+Dataset préparé en $256$~px, format Pix2Pix \texttt{[A=aérien | B=carte]},
+partition train/val/test correcte, \texttt{manifest.json} sauvegardé.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 2 --- Masques routiers de référence (HSV)}
+
+\subsection{But}
+Obtenir une vérité terrain \emph{route / non-route} à partir des cartes cibles.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Convertir chaque carte cible en espace \textbf{HSV}.
+  \item Appliquer un \textbf{seuillage colorimétrique} pour isoler la couleur des routes.
+  \item Produire un masque binaire (route = blanc, fond = noir).
+  \item Nettoyer légèrement (morphologie douce), sans changer le protocole.
+  \item Valider \textbf{manuellement} sur un échantillon d'au moins \textbf{30 tuiles}.
+  \item Rapporter la \textbf{précision} de cette extraction.
+  \item Figer le protocole HSV (mêmes paramètres partout ensuite).
+\end{enumerate}
+
+\subsection{Résultat attendu}
+Masques de référence + score de qualité de l'extraction HSV + protocole figé.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 3 --- Baseline classique}
+
+\subsection{But}
+Avoir une référence \emph{sans} Pix2Pix.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Extraire les routes directement sur l'\textbf{image aérienne}
+        (CLAHE, seuillage adaptatif, morphologie).
+  \item Évaluer avec les mêmes métriques que pour les modèles génératifs (au minimum IoU, F1).
+  \item Conserver les résultats comme baseline.
+\end{enumerate}
+
+\subsection{Résultat attendu}
+Scores baseline (IoU, F1, puis plus tard connectivité / ruptures / fausses routes).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 4 --- Modèle (A) : Pix2Pix standard}
+
+\subsection{But}
+Entraîner la référence générative imposée.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Configurer Pix2Pix (U-Net + PatchGAN) sur \texttt{maps\_prepared\_256}.
+  \item Sens : aérien $\rightarrow$ carte (\texttt{AtoB}).
+  \item Entraîner sur \texttt{train}, suivre sur \texttt{val}.
+  \item Générer les cartes sur val/test.
+  \item Extraire les routes avec le \textbf{même protocole HSV}.
+  \item Calculer les métriques.
+\end{enumerate}
+
+\subsection{Résultat attendu}
+Checkpoints (A), cartes générées, routes extraites, métriques (A).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 5 --- Modèle (B) : + perte de contours}
+
+\subsection{But}
+Améliorer la netteté / l'adéquation des bords de routes.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Ajouter une perte de contours $L_{\mathrm{edge}}$ entre carte générée et carte cible.
+  \item Réentraîner ou fine-tuner à partir de (A) selon le protocole choisi
+        (à documenter).
+  \item Générer, extraire les routes, calculer les métriques.
+  \item Comparer à (A).
+\end{enumerate}
+
+\subsection{Résultat attendu}
+Checkpoints (B), métriques (B), comparaison A vs B.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 6 --- Modèle (C) : + continuité routière}
+
+\subsection{But}
+Réduire les ruptures du réseau routier, sans inventer de routes.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Définir une \textbf{probabilité de route différentiable} à partir de la carte générée :
+        \begin{itemize}
+          \item seuillage HSV doux (sigmoïde), \textbf{ou}
+          \item petit segmenteur gelé entraîné sur les cartes du train.
+        \end{itemize}
+  \item Ajouter une régularisation de continuité
+        (piste recommandée : \textbf{clDice} fondée sur un squelette souple).
+  \item Entraîner (C).
+  \item Générer, extraire, évaluer.
+  \item Analyser les cas où la contrainte :
+        \begin{itemize}
+          \item favorise la connectivité \textbf{sans inventer} ;
+          \item invente des routes.
+        \end{itemize}
+\end{enumerate}
+
+\subsection{Résultat attendu}
+Checkpoints (C), métriques (C), analyse qualitative continuité vs invention.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 7 --- Évaluation complète}
+
+\subsection{But}
+Comparer équitablement Baseline / A / B / C.
+
+\subsection{Actions exactes}
+\begin{enumerate}
+  \item Fixer tous les seuils sur la \textbf{validation}.
+  \item Appliquer ces seuils une seule fois sur le \textbf{test}.
+  \item Pour chaque méthode et chaque image, calculer :
+        \begin{itemize}
+          \item IoU route ;
+          \item F1 route ;
+          \item nombre de composantes connexes du squelette ;
+          \item taux de ruptures ;
+          \item précision / rappel de connexion entre paires de points ;
+          \item longueur de fausses routes.
+        \end{itemize}
+  \item Agréger en moyennes + tableau comparatif.
+  \item Produire des cartes d'erreurs de rupture et d'exemples d'échec.
+\end{enumerate}
+
+\subsection{Résultat attendu}
+Tableau final des métriques + figures d'erreurs.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Étape 8 --- Livrables et conclusion}
+
+\subsection{Livrables spécifiques}
+\begin{enumerate}
+  \item Schéma d'architecture annoté.
+  \item Configuration reproductible (hyperparamètres, seeds, chemins, versions).
+  \item Cartes générées (exemples représentatifs).
+  \item Routes extraites.
+  \item Visualisations des erreurs de rupture.
+  \item Tableau des métriques.
+  \item Exemples d'échec commentés.
+  \item Conclusion sur l'\textbf{utilité réelle} des sorties.
+\end{enumerate}
+
+\subsection{Points de vigilance à discuter}
+\begin{itemize}
+  \item Les cartes stylisées ne sont pas des annotations parfaites.
+  \item Une contrainte de continuité peut réparer une rupture \emph{ou} inventer un lien.
+  \item Ne pas redistribuer les images sources.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part*{Partie B --- Ce qui a été fait jusqu'à maintenant (en détail)}
+\addcontentsline{toc}{part}{Partie B --- Ce qui a été fait}
+
+Cette partie explique concrètement le travail déjà réalisé, pour que tu saches
+\textbf{exactement} où en est le projet et pourquoi chaque étape compte.
+
+\section{En une phrase : où on en est}
+
+On a mis en place toute la chaîne jusqu'au modèle de référence :
+\begin{center}
+\textbf{données $\rightarrow$ masques HSV $\rightarrow$ baseline $\rightarrow$ Pix2Pix (A)}
+\end{center}
+Il reste à ajouter les améliorations \textbf{(B)} et \textbf{(C)}, puis le bilan final.
+
+\section{Ce qu'on a compris du projet}
+
+Avant de coder, le sujet a été clarifié :
+
+\begin{itemize}[leftmargin=1.2em,itemsep=0.35em]
+  \item Ce n'est \textbf{pas} une app où un utilisateur upload une photo.
+  \item C'est une étude de traduction d'images supervisée :
+        photo aérienne $\rightarrow$ carte routière.
+  \item Le critère de succès n'est pas ``une belle image'', mais un
+        \textbf{réseau routier utilisable} (peu de ruptures, peu de routes inventées).
+  \item On compare 4 approches : Baseline, (A), (B), (C).
+\end{itemize}
+
+\section{Fait --- Étape 0 : Setup Colab + Drive}
+
+\subsection{Pourquoi c'était nécessaire}
+Colab efface les fichiers locaux à chaque redémarrage. Sans Drive, on retélécharge
+tout à chaque session.
+
+\subsection{Ce qui a été fait}
+\begin{enumerate}[leftmargin=1.2em,itemsep=0.3em]
+  \item Création du notebook \texttt{UrbanMap\_Gen\_Setup\_Drive.ipynb}.
+  \item Montage de Google Drive.
+  \item Clonage du dépôt officiel Pix2Pix.
+  \item Téléchargement du dataset \textbf{Maps} (une seule fois).
+  \item Copie vers Drive : \texttt{MyDrive/urbanmap\_gen/maps}.
+  \item Mode ``réutilisation'' : aux sessions suivantes, on copie Drive $\rightarrow$ Colab
+        sans retélécharger.
+\end{enumerate}
+
+\subsection{Ce que tu dois retenir}
+\begin{itemize}[leftmargin=1.2em,itemsep=0.25em]
+  \item \texttt{maps/train} = \textbf{1096} images (officiel).
+  \item \texttt{maps/val} = \textbf{1098} images (officiel).
+  \item Relancer le notebook \textbf{ne double pas} les données (suppression puis recopie).
+\end{itemize}
+
+\section{Fait --- Étape 1 : Préparation des données}
+
+\subsection{Pourquoi c'était nécessaire}
+Le dataset brut n'est pas ``prêt projet'' : mauvaises tailles, partition non conforme,
+risque de sens inversé (carte $\rightarrow$ aérien).
+
+\subsection{Ce qui a été fait, point par point}
+
+\subsubsection*{1) Sens de traduction}
+Les images Maps sont des paires collées gauche/droite.
+On a vérifié (visuellement + heuristique) quel côté est l'aérien et lequel est la carte.
+\textbf{Décision imposée :} apprendre \textbf{aérien $\rightarrow$ carte}.
+
+\subsubsection*{2) Alignement}
+Des overlays permettent de vérifier que la carte correspond bien à la même zone
+que la photo aérienne.
+
+\subsubsection*{3) Doublons}
+Scan MD5 pour détecter les copies exactes et un éventuel chevauchement
+train $\cap$ val officiel (fuite de données).
+
+\subsubsection*{4) Resize 600 $\rightarrow$ 256}
+Choix justifié : \textbf{resize global} (pas de crops).
+\begin{itemize}[leftmargin=1.2em,itemsep=0.2em]
+  \item Avantage : simple, 1 scène = 1 image, comparable au Pix2Pix classique.
+  \item Format final Pix2Pix : \texttt{[A=aérien | B=carte]} de taille $512\times 256$.
+\end{itemize}
+
+\subsubsection*{5) Partition selon la fiche}
+\begin{center}
+\begin{tabular}{lcl}
+\toprule
+Split & Origine & Effectif approx. \\
+\midrule
+train & 90\,\% du train officiel & $\approx 986$ \\
+val   & 10\,\% du train officiel & $\approx 110$ \\
+test  & val officiel             & $1098$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le test est donc ``nouveau'' pour le modèle (zones géographiquement séparées).
+
+\subsubsection*{6) Sauvegarde}
+Tout est stocké dans :
+\begin{lstlisting}
+MyDrive/urbanmap_gen/maps_prepared_256/
+  train/   val/   test/   manifest.json
+\end{lstlisting}
+Le \texttt{manifest.json} garde seed, ratio, sens aérien/carte et listes de fichiers.
+
+\begin{tcolorbox}[colback=accentsoft,colframe=accent]
+\textbf{Attention fréquente.}
+\texttt{maps/train} (1096) n'est \textbf{pas} le même dossier que
+\texttt{maps\_prepared\_256/train} ($\approx$986).
+Le premier est brut ; le second est le split projet.
+\end{tcolorbox}
+
+\section{Fait --- Étape 2 : Masques HSV}
+
+\subsection{Pourquoi c'était nécessaire}
+Pour calculer IoU / F1 / ruptures, il faut un masque ``vérité'' des routes.
+Or les cartes cibles sont colorées/stylisées, pas déjà binaires.
+
+\subsection{Qu'est-ce que le seuillage HSV ?}
+HSV décrit une couleur autrement que RGB :
+\begin{itemize}[leftmargin=1.2em,itemsep=0.2em]
+  \item \textbf{H} = teinte ;
+  \item \textbf{S} = saturation ;
+  \item \textbf{V} = luminosité.
+\end{itemize}
+Sur Maps, les routes sont souvent \textbf{blanches} (S faible, V élevé).
+On garde ces pixels et on ignore le reste $\Rightarrow$ masque noir/blanc.
+
+\subsection{Ce qui a été fait}
+\begin{enumerate}[leftmargin=1.2em,itemsep=0.3em]
+  \item Extraction automatique sur le côté \textbf{B} (carte) de chaque image préparée.
+  \item Paramètres calibrés :
+        \texttt{HSV\_LOW=(0,0,245)}, \texttt{HSV\_HIGH=(180,40,255)}.
+  \item Nettoyage morphologique léger (open/close).
+  \item Export des masques train/val/test.
+  \item Validation manuelle sur \textbf{30 tuiles} + calcul de précision.
+  \item Protocole figé dans \texttt{hsv\_protocol.json} et
+        \texttt{manual\_validation.json}.
+\end{enumerate}
+
+\begin{tcolorbox}[colback=accentsoft,colframe=accent]
+\textbf{Emplacement Drive.}\quad \texttt{MyDrive/urbanmap\_gen/masks\_hsv/}\\
+\textbf{Règle d'or.}\quad le même protocole HSV servira aussi sur les cartes générées par A/B/C.
+\end{tcolorbox}
+
+\section{Fait --- Étape 3 : Baseline classique}
+
+\subsection{Pourquoi c'était nécessaire}
+Pour savoir si Pix2Pix apporte vraiment quelque chose, il faut une référence
+\textbf{sans réseau de neurones génératif}.
+
+\subsection{Ce qui a été fait}
+Extraction de routes \textbf{directement sur l'aérien} :
+\begin{enumerate}[leftmargin=1.2em,itemsep=0.25em]
+  \item niveaux de gris + CLAHE (contraste) ;
+  \item seuillage adaptatif ;
+  \item morphologie + suppression des petites composantes ;
+  \item comparaison aux masques HSV (IoU, F1) sur val/test ;
+  \item sauvegarde des prédictions et de \texttt{metrics.json}.
+\end{enumerate}
+
+\begin{tcolorbox}[colback=accentsoft,colframe=accent]
+\textbf{Emplacement Drive.}\quad \texttt{MyDrive/urbanmap\_gen/baseline\_classical/}
+\end{tcolorbox}
+
+\section{Fait --- Étape 4 : Modèle (A) Pix2Pix}
+
+\subsection{Pourquoi c'était nécessaire}
+(A) est la \textbf{référence imposée} par la fiche. Les versions B et C se jugent
+par rapport à elle.
+
+\subsection{Ce qui a été fait}
+\begin{enumerate}[leftmargin=1.2em,itemsep=0.3em]
+  \item Branchement de \texttt{maps\_prepared\_256} dans le dépôt Pix2Pix.
+  \item Entraînement Pix2Pix (U-Net générateur + PatchGAN discriminateur).
+  \item Sens \texttt{AtoB} = aérien $\rightarrow$ carte.
+  \item Génération sur val et test.
+  \item Extraction des routes des sorties avec le \textbf{même HSV}.
+  \item Calcul IoU / F1 vs masques de référence.
+  \item Sauvegarde checkpoints + métriques :
+        \texttt{runs/maps\_A\_pix2pix/}.
+\end{enumerate}
+
+Paramètre de départ dans le notebook : \texttt{EPOCHS\_A = 50}
+(on pourra monter à 100--200 pour le rendu final).
+
+\section{Documents déjà produits}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{6.4cm}p{7.2cm}@{}}
+\toprule
+\textbf{Document / livrable} & \textbf{Rôle} \\
+\midrule
+\texttt{UrbanMap\_Gen\_Setup\_Drive.ipynb} & Notebook Colab Phases 0--4 \\
+\texttt{Guide\_UrbanMap\_Gen.pdf} & Ce guide (plan + réalisé) \\
+\texttt{UrbanMap\_Gen\_Presentation.pdf} & Objectif / présentation / plan groupe \\
+\texttt{Etat\_d\_avancement.pdf} & Rapport d'avancement \\
+Figures pipeline (\texttt{../figures/}) & Schéma aérien$\rightarrow$carte$\rightarrow$masque \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Organisation du groupe}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Membre} & \textbf{Rôle} & \textbf{Périmètre} \\
+\midrule
+Mehdi El Khou & Données, masques \& modèles & Setup, HSV, baseline, Pix2Pix~A \\
+Younes Mach & Modèles & B / C \\
+Marwa Harbal & Évaluation & Métriques, figures, échecs \\
+Abdessamad Ait El Assri & Documentation & Livrables, rédaction, suivi \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part*{Partie C --- Organisation, checklist, suite}
+\addcontentsline{toc}{part}{Partie C --- Organisation et suite}
+
+\section{Organisation recommandée sur Drive}
+
+\begin{lstlisting}
+MyDrive/urbanmap_gen/
+  maps/                      # dataset officiel brut
+  maps_prepared_256/         # Phase 1
+    train/
+    val/
+    test/
+    manifest.json
+  masks_hsv/                 # Phase 2
+  baseline_classical/        # Phase 3
+  runs/
+    maps_A_pix2pix/          # Phase 4
+    B_edge/                  # Phase 5 (a venir)
+    C_continuity/            # Phase 6 (a venir)
+  metrics/
+  figures/
+\end{lstlisting}
+
+\section{Checklist rapide}
+
+\begin{itemize}[leftmargin=*]
+  \item[\texttt{[x]}] Dataset Maps sur Drive
+  \item[\texttt{[x]}] Partition train/val/test conforme
+  \item[\texttt{[x]}] Images en 256~px, sens aérien$\rightarrow$carte vérifié
+  \item[\texttt{[x]}] Doublons contrôlés
+  \item[\texttt{[x]}] Masques HSV + validation $\geq 30$ tuiles
+  \item[\texttt{[x]}] Baseline classique
+  \item[\texttt{[x]}] Modèle (A) prêt / entraîné et évalué
+  \item[\texttt{[x]}] Modèle (B) entraîné et évalué
+  \item[\texttt{[x]}] Modèle (C) entraîné et évalué
+  \item[\texttt{[x]}] Tableau métriques A~/~B~/~C
+  \item[\texttt{[ ]}] Figures d'échec + conclusion utilité réelle
+\end{itemize}
+
+\section{Prochaine action concrète}
+
+\begin{tcolorbox}[colback=accentsoft,colframe=accent,title=À faire maintenant]
+Finaliser l'\textbf{Étape 8} : figures d'échec commentées,
+mise à jour de la présentation, et pack d'envoi au professeur.\\
+Modèle quantitativement retenu : \textbf{(B) + contours}.
+\end{tcolorbox}
+
+\vspace{0.8em}
+\noindent\textit{En résumé :} les étapes 0$\rightarrow$7 sont faites ;
+la suite est documentaire (échecs, oral, envoi).
+
+\end{document}
