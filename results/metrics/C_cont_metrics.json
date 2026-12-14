@@ -1,0 +1,22 @@
+{
+  "model": "C_cont",
+  "epochs": 100,
+  "lambda_edge": 15.0,
+  "lambda_cont": 8.0,
+  "metrics": {
+    "val": {
+      "n": 109,
+      "missing_gt": 0,
+      "acc_mean": 0.9235758650193521,
+      "iou_mean": 0.314426649780032,
+      "f1_mean": 0.44408077428686443
+    },
+    "test": {
+      "n": 1098,
+      "missing_gt": 0,
+      "acc_mean": 0.9068259845448756,
+      "iou_mean": 0.4266844139797258,
+      "f1_mean": 0.5801996589772355
+    }
+  }
+}

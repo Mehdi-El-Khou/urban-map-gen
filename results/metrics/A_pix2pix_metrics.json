@@ -1,0 +1,54 @@
+{
+  "model": "A_pix2pix",
+  "epochs": 100,
+  "metrics": {
+    "val": {
+      "n": 109,
+      "missing_gt": 0,
+      "acc_mean": 0.9186261378297018,
+      "iou_mean": 0.2943347297184468,
+      "f1_mean": 0.42219853526782203,
+      "iou_std": 0.17913092043265344,
+      "f1_std": 0.23750893761013678
+    },
+    "test": {
+      "n": 1098,
+      "missing_gt": 0,
+      "acc_mean": 0.9038492004728057,
+      "iou_mean": 0.4131519492542731,
+      "f1_mean": 0.5679722767631554,
+      "iou_std": 0.14246247903448778,
+      "f1_std": 0.1681161684862585
+    }
+  },
+  "hsv": {
+    "method": "HSV color threshold on map side B",
+    "hsv_low": [
+      0,
+      0,
+      245
+    ],
+    "hsv_high": [
+      180,
+      40,
+      255
+    ],
+    "morphology": "open+close ellipse 3x3",
+    "img_size": 256,
+    "seed": 42,
+    "stats": {
+      "train": {
+        "n": 987,
+        "mean_road_ratio": 0.09333107126036917
+      },
+      "val": {
+        "n": 109,
+        "mean_road_ratio": 0.07980024705239393
+      },
+      "test": {
+        "n": 1098,
+        "mean_road_ratio": 0.11352176353579661
+      }
+    }
+  }
+}

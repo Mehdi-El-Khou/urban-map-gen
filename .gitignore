@@ -4,7 +4,6 @@ pytorch-CycleGAN-and-pix2pix/
 runs_local/
 runs/
 checkpoints/
-results/
 *.pth
 *.pt
 
