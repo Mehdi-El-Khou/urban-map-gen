@@ -28,7 +28,6 @@ results/
     maps_A_pix2pix/{val,test}/ # routes extraites des cartes générées par A
     maps_B_edge/{val,test}/    # … par B (modèle retenu)
     maps_C_cont/{val,test}/    # … par C
-figures/                       # figures produites (pipeline, exemples, comparaisons A/B/C)
 ```
 
 ## Données lourdes (Google Drive)

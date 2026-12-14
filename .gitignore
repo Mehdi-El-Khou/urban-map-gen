@@ -1,5 +1,5 @@
 # Datasets & heavy training artifacts (not for GitHub)
-maps_prepared_256/
+/maps_prepared_256
 pytorch-CycleGAN-and-pix2pix/
 runs_local/
 runs/
@@ -27,3 +27,6 @@ bonus_streamlit/.ckpt_cache/
 *.out
 *.toc
 *.synctex.gz
+
+# Figures du rapport (pas des données générées)
+figures/
