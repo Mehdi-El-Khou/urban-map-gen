@@ -10,7 +10,16 @@ Fichier principal, documenté phase par phase (0 → 6), **avec sorties enregist
 
 - [`UrbanMap_Gen_Setup_Drive.ipynb`](UrbanMap_Gen_Setup_Drive.ipynb)
 
-## Données générées (dans ce dépôt)
+## Données générées pendant l'entraînement
+
+```
+donnees_generees/
+  maps_A_pix2pix/   # epochXXX_fake_B.png : cartes générées par A au fil des epochs
+  maps_B_edge/      # … par B (modèle retenu)
+  maps_C_cont/      # … par C
+```
+
+## Résultats générés (évaluation)
 
 ```
 results/
@@ -22,31 +31,19 @@ results/
     A_pix2pix_metrics.json     # Phase 4 : modèle A
     B_edge_metrics.json        # Phase 5 : modèle B (λ_edge = 15)
     C_cont_metrics.json        # Phase 6 : modèle C (λ_edge = 15, λ_cont = 8)
-  masks_hsv/{val,test}/        # masques routiers de référence (vérité terrain)
-  baseline_classical/{val,test}/   # routes extraites par la baseline classique
+  masks_hsv/{train,val,test}/  # Phase 2 : masques routiers de référence (vérité terrain)
+  baseline_classical/{val,test}/   # Phase 3 : routes extraites par la baseline classique
   masks_pred/
     maps_A_pix2pix/{val,test}/ # routes extraites des cartes générées par A
-    maps_B_edge/{val,test}/    # … par B (modèle retenu)
+    maps_B_edge/{val,test}/    # … par B
     maps_C_cont/{val,test}/    # … par C
 ```
 
-## Données lourdes (Google Drive)
+## Fichiers lourds (Google Drive)
 
-Trop lourds pour GitHub : poids des modèles (`.pth`, ~218 Mo chacun), dataset Maps brut et préparé, masques du split train.
-
-Dossier Drive : `MyDrive/urbanmap_gen/`
-
-```
-urbanmap_gen/
-  maps/                      # dataset Maps brut
-  maps_prepared_256/         # paires 256×256 train/val/test
-  masks_hsv/                 # masques routes (train/val/test)
-  baseline_classical/
-  runs/
-    maps_A_pix2pix/checkpoints/
-    maps_B_edge/checkpoints/ # modèle retenu
-    maps_C_cont/checkpoints/
-```
+Seuls les poids des modèles (`.pth`, ~218 Mo chacun, au-delà de la limite GitHub de 100 Mo) restent sur Drive :
+`MyDrive/urbanmap_gen/runs/maps_{A_pix2pix,B_edge,C_cont}/checkpoints/`.
+Le dataset Maps est public et téléchargé par la Phase 0 du notebook.
 
 ## Résultats test (n = 1098)
 
